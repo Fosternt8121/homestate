@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Запасы">
+<meta name="theme-color" content="#09090b">
+<title>Запасы дома</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --bg: #09090b;
+    --bg-gradient: radial-gradient(circle at top left, #1c1c22, #09090b);
+    --card-bg: rgba(28, 28, 34, 0.7);
+    --card-border: rgba(255, 255, 255, 0.08);
+    --text: #ffffff;
+    --text-muted: #8b8b93;
+    --accent: #3b82f6;
+    --accent-gradient: linear-gradient(135deg, #2563eb, #3b82f6);
+    --success: #4ade80;
+    --warning: #f59e0b;
+    --danger: #fca5a5;
+    --radius-lg: 20px;
+    --radius-md: 14px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+  html, body { height: 100%; overscroll-behavior: none; }
+  
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+    background: var(--bg-gradient);
+    color: var(--text);
+    padding: max(env(safe-area-inset-top), 16px) 16px calc(max(env(safe-area-inset-bottom), 16px) + 80px);
+    user-select: none; -webkit-user-select: none; font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+  
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+  .animate-in { animation: fadeIn 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; }
+
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .subtitle { font-size: 13px; color: var(--text-muted); margin-top: 4px; font-weight: 500; }
+
+  /* Табы */
+  .tabs { 
+    display: flex; gap: 4px; margin-bottom: 20px; 
+    background: rgba(28, 28, 34, 0.6); padding: 4px; 
+    border-radius: 16px; border: 1px solid var(--card-border);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  .tab { 
+    flex: 1; padding: 10px 4px; border-radius: 12px; border: none; 
+    background: transparent; color: var(--text-muted); 
+    font-size: 13px; font-weight: 600; cursor: pointer; 
+    transition: all 0.3s ease;
+  }
+  .tab.active { background: var(--accent); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+
+  .section { display: none; }
+  .section.active { display: block; animation: fadeIn 0.3s ease; }
+
+  /* Карточки */
+  .glass-card { 
+    background: var(--card-bg); border-radius: var(--radius-lg); 
+    padding: 16px; margin-bottom: 16px; border: 1px solid var(--card-border);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+  }
+  
+  /* Ввод */
+  .input-group { display: flex; gap: 8px; margin-bottom: 12px; }
+  .input-group input, .input-group select {
+    padding: 14px; font-size: 15px; border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.05); border: 1px solid var(--card-border);
+    color: #fff; outline: none; flex: 1;
+  }
+  .input-group input:focus, .input-group select:focus { border-color: var(--accent); }
+  .input-group select option { background: #1c1c22; }
+  
+  .add-btn {
+    width: 100%; padding: 16px; border-radius: var(--radius-md); border: none;
+    background: var(--accent-gradient); color: #fff; font-weight: 700; font-size: 16px;
+    cursor: pointer; box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+    transition: transform 0.2s;
+  }
+  .add-btn:active { transform: scale(0.97); }
+
+  /* Список */
+  .item-list { list-style: none; }
+  .item-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 0; border-bottom: 1px solid var(--card-border);
+    transition: all 0.3s ease;
+  }
+  .item-row:last-child { border-bottom: none; }
+  
+  .item-info { flex: 1; }
+  .item-name { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .item-cat { font-size: 12px; color: var(--text-muted); }
+  
+  .item-controls { display: flex; align-items: center; gap: 12px; }
+  
+  .qty-btn { 
+    width: 36px; height: 36px; border-radius: 50%; border: none; 
+    background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 20px; 
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+  }
+  .qty-btn:active { background: rgba(255, 255, 255, 0.2); }
+  .qty-btn.plus { background: rgba(74, 222, 128, 0.2); color: var(--success); }
+  .qty-btn.minus { background: rgba(252, 165, 165, 0.2); color: var(--danger); }
+  
+  .item-qty { 
+    font-size: 18px; font-weight: 700; min-width: 30px; text-align: center;
+    transition: color 0.3s;
+  }
+  .item-qty.low { color: var(--danger); }
+  .item-qty.mid { color: var(--warning); }
+  .item-qty.high { color: var(--success); }
+
+  /* Корзина */
+  .shopping-list { list-style: none; }
+  .shopping-item { display: flex; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid var(--card-border); gap: 12px; }
+  .shopping-item:last-child { border-bottom: none; }
+  .shopping-item input[type="checkbox"] { width: 24px; height: 24px; accent-color: var(--accent); cursor: pointer; margin-top: 2px; border-radius: 6px; }
+  .shopping-item label { flex: 1; font-size: 15px; cursor: pointer; line-height: 1.4; font-weight: 500; }
+  .shopping-item.checked label { text-decoration: line-through; color: var(--text-muted); }
+
+  /* Модалка */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+    display: none; align-items: flex-end; z-index: 200;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; transition: opacity 0.3s ease;
+  }
+  .modal-bg.show { display: flex; opacity: 1; }
+  .modal {
+    background: #151519; width: 100%; border-radius: 24px 24px 0 0;
+    padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+    max-height: 85vh; overflow-y: auto; animation: slideUp 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+    border-top: 1px solid var(--card-border);
+  }
+
+  /* FAB */
+  .fab {
+    position: fixed; bottom: max(20px, env(safe-area-inset-bottom)); left: 16px; right: 16px;
+    background: var(--accent-gradient); color: #fff; border: none; padding: 18px;
+    border-radius: 18px; font-size: 16px; font-weight: 700; cursor: pointer;
+    text-align: center; box-shadow: 0 8px 24px rgba(37,99,235,0.4);
+    z-index: 100; transition: transform 0.2s, box-shadow 0.2s;
+    display: none;
+  }
+  .fab:active { transform: scale(0.97); box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+
+  /* Пустое состояние */
+  .empty-state { text-align: center; color: var(--text-muted); padding: 40px 0; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<div class="header animate-in">
+  <div>
+    <h1>📦 Запасы</h1>
+    <p class="subtitle">Учёт бытовой химии и продуктов</p>
+  </div>
+</div>
+
+<div class="tabs animate-in">
+  <button class="tab active" onclick="switchTab('home', this)">Дом</button>
+  <button class="tab" onclick="switchTab('shopping', this)">Купить</button>
+</div>
+
+<!-- ГЛАВНАЯ (Склад) -->
+<div id="section-home" class="section active">
+  <div class="glass-card">
+    <div class="input-group">
+      <input type="text" id="itemName" placeholder="Название (например, Сахар)">
+      <select id="itemQty">
+        <option value="1">1 шт</option>
+        <option value="2">2 шт</option>
+        <option value="3">3 шт</option>
+        <option value="4">4 шт</option>
+        <option value="5">5 шт</option>
+      </select>
+    </div>
+    <div class="input-group">
+      <select id="itemCategory">
+        <option value="Кухня">Кухня</option>
+        <option value="Ванная">Ванная</option>
+        <option value="Химия">Химия</option>
+        <option value="Аптечка">Аптечка</option>
+        <option value="Другое">Другое</option>
+      </select>
+    </div>
+    <button class="add-btn" onclick="addItem()">Добавить на склад</button>
+  </div>
+
+  <div id="inventoryList" class="item-list"></div>
+</div>
+
+<!-- КУПИТЬ (Корзина) -->
+<div id="section-shopping" class="section">
+  <div class="glass-card">
+    <h2 style="margin-bottom:16px; font-size:20px;">🛒 Список покупок</h2>
+    <ul class="shopping-list" id="shoppingList"></ul>
+  </div>
+</div>
+
+<script>
+// ============ ЛОГИКА ============
+let inventory = JSON.parse(localStorage.getItem('inventory_data')) || [];
+
+function saveInventory() {
+  localStorage.setItem('inventory_data', JSON.stringify(inventory));
+  renderInventory();
+  updateShoppingList();
+}
+
+function switchTab(tab, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  
+  document.getElementById('section-' + tab).classList.add('active');
+  el.classList.add('active');
+  
+  if(navigator.vibrate) navigator.vibrate(5);
+  
+  if (tab === 'shopping') updateShoppingList();
+}
+
+function addItem() {
+  const name = document.getElementById('itemName').value.trim();
+  const qty = parseInt(document.getElementById('itemQty').value);
+  const category = document.getElementById('itemCategory').value;
+  
+  if (!name) return;
+  
+  // Проверяем, есть ли уже такой товар
+  const existing = inventory.find(i => i.name.toLowerCase() === name.toLowerCase());
+  
+  if (existing) {
+    existing.qty += qty;
+  } else {
+    inventory.push({ id: Date.now(), name, qty, category });
+  }
+  
+  document.getElementById('itemName').value = '';
+  saveInventory();
+  if(navigator.vibrate) navigator.vibrate(10);
+}
+
+function changeQty(id, delta) {
+  const item = inventory.find(i => i.id === id);
+  if (!item) return;
+  
+  item.qty += delta;
+  
+  if (item.qty <= 0) {
+    // Если закончилось — удаляем из склада и добавляем в покупки
+    inventory = inventory.filter(i => i.id !== id);
+  }
+  
+  saveInventory();
+  if(navigator.vibrate) navigator.vibrate(delta > 0 ? 5 : [10, 30, 10]);
+}
+
+function removeItem(id) {
+  inventory = inventory.filter(i => i.id !== id);
+  saveInventory();
+  if(navigator.vibrate) navigator.vibrate([10, 30, 10]);
+}
+
+function renderInventory() {
+  const container = document.getElementById('inventoryList');
+  container.innerHTML = '';
+  
+  if (inventory.length === 0) {
+    container.innerHTML = '<div class="empty-state">На складе пока пусто. Добавь продукты!</div>';
+    return;
+  }
+  
+  inventory.forEach((item, index) => {
+    const li = document.createElement('div');
+    li.className = 'item-row animate-in';
+    li.style.animationDelay = (index * 0.05) + 's';
+    
+    // Определяем цвет в зависимости от количества
+    let qtyClass = 'high';
+    if (item.qty <= 1) qtyClass = 'low';
+    else if (item.qty <= 2) qtyClass = 'mid';
+    
+    li.innerHTML = `
+      <div class="item-info">
+        <div class="item-name">${item.name}</div>
+        <div class="item-cat">${item.category}</div>
+      </div>
+      <div class="item-controls">
+        <button class="qty-btn minus" onclick="changeQty(${item.id}, -1)">−</button>
+        <div class="item-qty ${qtyClass}">${item.qty}</div>
+        <button class="qty-btn plus" onclick="changeQty(${item.id}, 1)">+</button>
+      </div>
+    `;
+    container.appendChild(li);
+  });
+}
+
+function updateShoppingList() {
+  const container = document.getElementById('shoppingList');
+  const fab = document.getElementById('fabBtn');
+  
+  // Собираем товары, которых мало (<= 1) или закончились
+  const lowItems = inventory.filter(i => i.qty <= 1);
+  
+  container.innerHTML = '';
+  
+  if (lowItems.length === 0) {
+    container.innerHTML = '<li class="empty-state">Всё в порядке, ничего не нужно покупать!</li>';
+    return;
+  }
+  
+  lowItems.forEach((item, index) => {
+    const li = document.createElement('li');
+    li.className = 'shopping-item animate-in';
+    li.style.animationDelay = (index * 0.05) + 's';
+    
+    const id = 'shop_' + item.id;
+    
+    li.innerHTML = `
+      <input type="checkbox" id="${id}" onchange="this.parentElement.classList.toggle('checked', this.checked); if(navigator.vibrate) navigator.vibrate(5);">
+      <label for="${id}">
+        ${item.name} 
+        <span style="color:var(--danger); font-size:12px; margin-left:8px;">(осталось: ${item.qty})</span>
+      </label>
+    `;
+    container.appendChild(li);
+  });
+}
+
+// Инициализация
+renderInventory();
+updateShoppingList();
+</script>
+</body>
+</html>
